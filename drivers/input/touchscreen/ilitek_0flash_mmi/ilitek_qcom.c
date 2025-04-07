@@ -805,9 +805,6 @@ static int ilitek_plat_gpio_register(void)
 	int ret = 0;
 	u32 flag;
 	struct device_node *dev_node = ilits->dev->of_node;
-#ifdef ILI_DOUBLE_TAP_CTRL
-	uint32_t value;
-#endif
 #if defined(CONFIG_DRM)
 #if defined(CONFIG_DRM_PANEL)
 	int err;
@@ -826,15 +823,6 @@ static int ilitek_plat_gpio_register(void)
         }
 #endif
 #endif
-#ifdef ILI_DOUBLE_TAP_CTRL
-	if (!of_property_read_u32(dev_node, "ilitek,supported_gesture_type", &value)) {
-		ilits->supported_gesture_type = (uint8_t)value;
-		ILI_INFO("supported_gesture_type=%d\n", ilits->supported_gesture_type);
-	}
-	else
-		ILI_INFO("warn: supported_gesture_type not set\n");
-#endif //ILI_DOUBLE_TAP_CTRL
-
 #ifdef ILI_SENSOR_EN
 	if (of_property_read_bool(dev_node, "ilitek,report_gesture_key")) {
 		ILI_INFO("ilitek,report_gesture_key set");
