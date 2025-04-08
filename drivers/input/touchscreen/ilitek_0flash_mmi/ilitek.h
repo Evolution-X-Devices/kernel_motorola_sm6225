@@ -923,7 +923,6 @@ struct ilitek_ts_data {
 	uint8_t supported_gesture_type;
 	uint8_t sys_gesture_type;
 #endif
-	struct mutex state_mutex;
 	struct ili_sensor_platform_data *sensor_pdata;
 #ifdef CONFIG_HAS_WAKELOCK
 	struct wake_lock gesture_wakelock;
