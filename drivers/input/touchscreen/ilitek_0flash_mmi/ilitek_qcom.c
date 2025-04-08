@@ -595,7 +595,6 @@ static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 	ILI_DBG("double tap ctrl, do nothing\n");
 #else
 	ILI_INFO("Gesture set enable %d!", enable);
-	mutex_lock(&ilits->state_mutex);
 	if (enable == 1) {
 		ilits->should_enable_gesture = true;
 	} else if (enable == 0) {
@@ -603,7 +602,6 @@ static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 	} else {
 		ILI_INFO("unknown enable symbol\n");
 	}
-	mutex_unlock(&ilits->state_mutex);
 #endif
 	return 0;
 }
@@ -1019,7 +1017,6 @@ static int ilitek_plat_probe(void)
 	ilits->pm_suspend = false;
 	init_completion(&ilits->pm_completion);
 #ifdef ILI_SENSOR_EN
-	mutex_init(&ilits->state_mutex);
 	//unknown screen state
 	ilits->screen_state = SCREEN_UNKNOWN;
 	if (!initialized_sensor) {
