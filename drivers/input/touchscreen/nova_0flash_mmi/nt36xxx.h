@@ -29,7 +29,7 @@
 #include <linux/ktime.h>
 #endif
 
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 #include <linux/sensors.h>
 #endif
 
@@ -162,7 +162,7 @@ extern const uint16_t gesture_key_array[];
 extern struct delayed_work nvt_esd_check_work;
 #endif
 
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 struct nvt_sensor_platform_data {
 	struct input_dev *input_sensor_dev;
 	struct sensors_classdev ps_cdev;
@@ -217,7 +217,7 @@ struct nvt_ts_data {
 	wait_queue_head_t pm_wq;
 	bool gesture_wait_pm;
 	const char *panel_supplier;
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
         bool d_tap_flag;
         bool s_tap_flag;
 #endif
@@ -244,7 +244,7 @@ struct nvt_ts_data {
 #endif
 #ifdef NVT_SENSOR_EN
 	bool should_enable_gesture;
-#ifndef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifndef NVT_DOUBLE_TAP_CTRL
 	struct nvt_sensor_platform_data *sensor_pdata;
 #endif
 #endif
