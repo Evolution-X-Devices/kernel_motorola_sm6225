@@ -22,6 +22,16 @@ config INPUT_NOVA_0FLASH_MMI_ENABLE_DOUBLE_TAP
 
 	  If unsure, say N.
 
+config INPUT_NOVA_0FLASH_MMI_USES_DOUBLE_TAP_CTRL
+	bool "Moto Novatek NT36xxx double tap control"
+	depends on INPUT_NOVA_0FLASH_MMI_ENABLE_DOUBLE_TAP
+	default n
+	help
+	  Say Y here if you want to control double tap through the gesture
+	  node instead of the dt-gesture sensor on Moto Novatek NT36xxx.
+
+	  If unsure, say N.
+
 config INPUT_NOVA_0FLASH_MMI_NOTIFY_TOUCH_STATE
 	bool "Moto Novatek NT36xxx notify touch state"
 	default n

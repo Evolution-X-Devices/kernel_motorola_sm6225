@@ -81,7 +81,7 @@ enum touch_state {
 extern int nvt_mmi_init(struct nvt_ts_data *ts_data, bool enable);
 #endif
 
-#if (defined(NVT_SENSOR_EN) || defined(CONFIG_INPUT_TOUCHSCREEN_MMI)) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if (defined(NVT_SENSOR_EN) || defined(CONFIG_INPUT_TOUCHSCREEN_MMI)) && !defined(NVT_DOUBLE_TAP_CTRL)
 #ifdef CONFIG_HAS_WAKELOCK
 static struct wake_lock gesture_wakelock;
 #else
@@ -89,7 +89,7 @@ static struct wakeup_source *gesture_wakelock;
 #endif
 #endif
 
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 static struct sensors_classdev __maybe_unused sensors_touch_cdev = {
 
 	.name = "dt-gesture",
@@ -258,7 +258,7 @@ const uint16_t touch_key_array[TOUCH_KEY_NUM] = {
 };
 #endif
 
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
 #if WAKEUP_GESTURE
 const uint16_t gesture_key_array[] = {
 	KEY_POWER,  //GESTURE_WORD_C
@@ -1151,7 +1151,7 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 	uint32_t keycode = 0;
 	uint8_t func_type = data[2];
 	uint8_t func_id = data[3];
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 	static int report_cnt = 0;
 #endif
 
@@ -1178,7 +1178,7 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 			NVT_DBG("Gesture : Word-V.\n");
 			keycode = gesture_key_array[2];
 			break;
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
                 case GESTURE_DOUBLE_CLICK:
                         NVT_DBG("Gesture : Double Click.\n");
                         keycode = gesture_key_array[3];
@@ -1226,7 +1226,7 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 			NVT_DBG("Gesture : Slide RIGHT.\n");
 			keycode = gesture_key_array[12];
 			break;
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
                 case GESTURE_SINGLE_CLICK:
                         NVT_LOG("Gesture : Single Click.\n");
                         keycode = gesture_key_array[13];
@@ -1245,7 +1245,7 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 			dev_dbg(&ts->client->dev,
 				"%s: invoke imported report gesture function\n", __func__);
 			/* extract X and Y coordinates */
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
 			if(gesture_id == GESTURE_SINGLE_CLICK) {
 				event.evcode = 1;
 			} else if(gesture_id == GESTURE_DOUBLE_CLICK) {
@@ -1264,7 +1264,7 @@ void nvt_ts_wakeup_gesture_report(uint8_t gesture_id, uint8_t *data)
 			NVT_LOG("Gesture got but wakeable not set. Skip this gesture.");
 			return;
 		}
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
 		if (ts->report_gesture_key) {
 			input_report_key(ts->input_dev, keycode, 1);
 			input_sync(ts->input_dev);
@@ -2202,7 +2202,7 @@ out:
 	return ret;
 }
 
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 static int nvt_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 		unsigned int enable)
 {
@@ -2664,7 +2664,7 @@ static ssize_t timestamp_show(struct device *dev,
 }
 #endif
 
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
 #ifdef NVT_WAKEUP_GESTURE_CTRL
 static void nvt_gesture_state_switch(void)
 {
@@ -2784,7 +2784,7 @@ static struct device_attribute touchscreen_attributes[] = {
 #ifdef NVT_TOUCH_LAST_TIME
 	__ATTR_RO(timestamp),
 #endif
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
         __ATTR_RW(gesture),
 #endif
 #if defined(NVT_SENSOR_EN) && defined(NOVA_STOWED_MODE_EN)
@@ -2823,7 +2823,7 @@ int32_t nvt_fw_class_init(bool create)
 	static int minor;
 
 	if (create) {
-#if defined (PALM_GESTURE) || defined (EDGE_SUPPRESSION) || defined(NVT_TOUCH_LAST_TIME)
+#if defined (PALM_GESTURE) || defined (EDGE_SUPPRESSION) || defined(NVT_TOUCH_LAST_TIME) || defined(NVT_DOUBLE_TAP_CTRL)
 		ret = alloc_chrdev_region(&devno, 0, 1, NVT_PRIMARY_NAME);
 #else
 		ret = alloc_chrdev_region(&devno, 0, 1, NVT_SPI_NAME);
@@ -2843,7 +2843,7 @@ int32_t nvt_fw_class_init(bool create)
 
 		ts_class_dev = device_create(touchscreen_class, NULL,
 				devno,
-#if defined (PALM_GESTURE) || defined (EDGE_SUPPRESSION) || defined(NVT_TOUCH_LAST_TIME)
+#if defined (PALM_GESTURE) || defined (EDGE_SUPPRESSION) || defined(NVT_TOUCH_LAST_TIME) || defined(NVT_DOUBLE_TAP_CTRL)
 				ts, NVT_PRIMARY_NAME);
 #else
 				ts, NVT_SPI_NAME);
@@ -2863,7 +2863,7 @@ int32_t nvt_fw_class_init(bool create)
 		if (error)
 			goto device_destroy;
 		else
-#if defined (PALM_GESTURE) || defined (EDGE_SUPPRESSION) || defined(NVT_TOUCH_LAST_TIME)
+#if defined (PALM_GESTURE) || defined (EDGE_SUPPRESSION) || defined(NVT_TOUCH_LAST_TIME) || defined(NVT_DOUBLE_TAP_CTRL)
 			NVT_LOG("create /sys/class/touchscreen/%s Succeeded!\n", NVT_PRIMARY_NAME);
 #else
 			NVT_LOG("create /sys/class/touchscreen/%s Succeeded!\n", NVT_SPI_NAME);
@@ -2954,7 +2954,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 #if ((TOUCH_KEY_NUM > 0) || WAKEUP_GESTURE)
 	int32_t retry = 0;
 #endif
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 	static bool initialized_sensor;
 #endif
 #ifndef CONFIG_INPUT_TOUCHSCREEN_MMI
@@ -3193,7 +3193,7 @@ static int32_t nvt_ts_probe(struct spi_device *client)
 #if WAKEUP_GESTURE
 	device_init_wakeup(&ts->input_dev->dev, 1);
 #endif
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 	if (!initialized_sensor) {
 #ifdef CONFIG_HAS_WAKELOCK
 		wake_lock_init(&gesture_wakelock, WAKE_LOCK_SUSPEND, "dt-wake-lock");
@@ -3489,7 +3489,7 @@ err_register_charger_notify_failed:
 err_charger_detection_alloc_failed:
 err_charger_notify_wq_failed:
 	free_irq(client->irq, ts);
-#if defined(NVT_SENSOR_EN) && !defined(CONFIG_BOARD_USES_DOUBLE_TAP_CTRL)
+#if defined(NVT_SENSOR_EN) && !defined(NVT_DOUBLE_TAP_CTRL)
 #ifndef CONFIG_HAS_WAKELOCK
 err_wakeup_source_register_failed:
 #endif
@@ -3992,7 +3992,7 @@ static void nvt_drm_notifier_callback(enum panel_event_notifier_tag tag,
 	case DRM_PANEL_EVENT_BLANK:
 		if (notification->notif_data.early_trigger) {
 			NVT_LOG("event=DRM_PANEL_EVENT_BLANK");
-#ifdef CONFIG_BOARD_USES_DOUBLE_TAP_CTRL
+#ifdef NVT_DOUBLE_TAP_CTRL
 
       if((ts->s_tap_flag == true)&&(ts->d_tap_flag == false)){
         nvt_cmd_ext_store(0x7B,0x02);
