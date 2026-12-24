@@ -303,6 +303,16 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
             FTS_INFO("Gesture got but wakeable not set. Skip this gesture.");
             return;
         }
+#ifdef FTS_DOUBLE_TAP_CTRL
+        /* report double tap */
+        if (gesture == KEY_GESTURE_U) {
+            input_report_key(input_dev, KEY_WAKEUP, 1);
+            input_sync(input_dev);
+            input_report_key(input_dev, KEY_WAKEUP, 0);
+            input_sync(input_dev);
+            ++report_cnt;
+        }
+#else
         if (fts_data->pdata->report_gesture_key) {
             input_report_key(fts_data->sensor_pdata->input_sensor_dev, KEY_F1, 1);
             input_sync(fts_data->sensor_pdata->input_sensor_dev);
@@ -314,6 +324,7 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
                             ABS_DISTANCE, ++report_cnt);
             input_sync(fts_data->sensor_pdata->input_sensor_dev);
         }
+#endif
 #else
         if (!fts_data->wakeable) {
             FTS_INFO("Gesture got but wakeable not set. Skip this gesture.");
@@ -353,7 +364,7 @@ static void fts_gesture_report(struct input_dev *input_dev, int gesture_id)
 }
 
 #ifdef FOCALTECH_SENSOR_EN
-#ifndef CONFIG_INPUT_TOUCHSCREEN_MMI
+#if !defined(CONFIG_INPUT_TOUCHSCREEN_MMI) && !defined(FTS_DOUBLE_TAP_CTRL)
 static int fts_sensor_set_enable(struct sensors_classdev *sensors_cdev,
     unsigned int enable)
 {
@@ -616,6 +627,9 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
 
     FTS_FUNC_ENTER();
     input_set_capability(input_dev, EV_KEY, KEY_POWER);
+#ifdef FTS_DOUBLE_TAP_CTRL
+    input_set_capability(input_dev, EV_KEY, KEY_WAKEUP);
+#endif
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_U);
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_UP);
     input_set_capability(input_dev, EV_KEY, KEY_GESTURE_DOWN);
@@ -657,7 +671,7 @@ int fts_gesture_init(struct fts_ts_data *ts_data)
             return -ENOMEM;
         }
 #endif
-#ifndef CONFIG_INPUT_TOUCHSCREEN_MMI
+#if !defined(CONFIG_INPUT_TOUCHSCREEN_MMI) && !defined(FTS_DOUBLE_TAP_CTRL)
         if (!fts_sensor_init(ts_data))
 #endif
             initialized_sensor = true;

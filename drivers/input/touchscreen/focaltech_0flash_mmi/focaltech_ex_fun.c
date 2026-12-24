@@ -1406,9 +1406,38 @@ static ssize_t vendor_show(struct device *dev,
 	return scnprintf(buf, PAGE_SIZE, "focaltech");
 }
 
+#ifdef FTS_DOUBLE_TAP_CTRL
+/* gesture: 1 enables double tap to wake, 0 disables it */
+static ssize_t gesture_show(struct device *dev,
+	struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%d\n", fts_data->should_enable_gesture);
+}
+
+static ssize_t gesture_store(struct device *dev,
+	struct device_attribute *attr, const char *buf, size_t count)
+{
+	int value;
+
+	if (kstrtoint(buf, 10, &value))
+		return -EINVAL;
+
+	mutex_lock(&fts_data->state_mutex);
+	fts_data->should_enable_gesture = !!value;
+	mutex_unlock(&fts_data->state_mutex);
+
+	FTS_INFO("double tap %s", value ? "enabled" : "disabled");
+
+	return count;
+}
+#endif
+
 static struct device_attribute touchscreen_attributes[] = {
 	__ATTR_RO(path),
 	__ATTR_RO(vendor),
+#ifdef FTS_DOUBLE_TAP_CTRL
+	__ATTR(gesture, S_IRUGO | S_IWUSR | S_IWGRP, gesture_show, gesture_store),
+#endif
 	__ATTR_NULL
 };
 #endif
@@ -1443,7 +1472,11 @@ static int fts_sysfs_class(void *_data, bool create)
 
 		ts_class_dev = device_create(touchscreen_class, NULL,
 				MKDEV(INPUT_MAJOR, minor),
+#ifdef FTS_DOUBLE_TAP_CTRL
+				data, "primary");
+#else
 				data, FTS_CHIP_NAME);
+#endif
 		if (IS_ERR(ts_class_dev)) {
 			error = PTR_ERR(ts_class_dev);
 			ts_class_dev = NULL;
