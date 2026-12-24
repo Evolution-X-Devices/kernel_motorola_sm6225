@@ -50,6 +50,15 @@ config INPUT_TOUCHSCREEN_FOCALTECH_0FLASH_MMI_ENABLE_DOUBLE_TAP
 	  Say Y here to enable support for double tap functionality on Focaltech touch panel.
 	  If unsure, say N.
 
+config INPUT_TOUCHSCREEN_FOCALTECH_0FLASH_MMI_USES_DOUBLE_TAP_CTRL
+	bool "Moto Focaltech double tap control"
+	depends on INPUT_TOUCHSCREEN_FOCALTECH_0FLASH_MMI_ENABLE_DOUBLE_TAP
+	default n
+	help
+	  Say Y here to control double tap from userspace through the
+	  touchscreen gesture node on Focaltech touch panel.
+	  If unsure, say N.
+
 config INPUT_TOUCHSCREEN_FOCALTECH_0FLASH_MMI_ENABLE_PALM
 	bool "Moto Focaltech Palm"
 	depends on INPUT_TOUCHSCREEN_FOCALTECH_0FLASH_MMI

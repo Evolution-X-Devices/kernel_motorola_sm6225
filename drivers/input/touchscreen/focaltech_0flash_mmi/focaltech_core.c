@@ -1833,6 +1833,12 @@ int drm_notifier_callback(struct notifier_block *self, unsigned long event, void
 	case DRM_PANEL_BLANK_POWERDOWN:
 		if (DRM_PANEL_EARLY_EVENT_BLANK == event) {
 			cancel_work_sync(&fts_data->resume_work);
+#if defined(FOCALTECH_SENSOR_EN) && defined(FOCALTECH_CONFIG_PANEL_NOTIFICATIONS)
+			if (fts_data->should_enable_gesture)
+				touch_set_state(TOUCH_LOW_POWER_STATE, TOUCH_PANEL_IDX_PRIMARY);
+			else
+				touch_set_state(TOUCH_DEEP_SLEEP_STATE, TOUCH_PANEL_IDX_PRIMARY);
+#endif
 			fts_ts_suspend(ts_data->dev);
 		} else if (DRM_PANEL_EVENT_BLANK == event) {
 			FTS_INFO("suspend: event = %lu, not care\n", event);
