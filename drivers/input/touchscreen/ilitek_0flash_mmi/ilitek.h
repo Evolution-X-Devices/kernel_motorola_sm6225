@@ -919,6 +919,10 @@ struct ilitek_ts_data {
 	bool gesture_enabled;
 	uint32_t report_gesture_key;
 	enum display_state screen_state;
+#ifdef ILI_DOUBLE_TAP_CTRL
+	uint8_t supported_gesture_type;
+	uint8_t sys_gesture_type;
+#endif
 	struct mutex state_mutex;
 	struct ili_sensor_platform_data *sensor_pdata;
 #ifdef CONFIG_HAS_WAKELOCK
@@ -1141,6 +1145,10 @@ extern void ili_demo_debug_info_id0(u8 *buf, size_t len);
 extern void ilitek_panel_notifier_unregister(void);
 #endif
 extern void ilitek_spi_shutdown(struct spi_device *spi);
+
+#ifdef ILI_DOUBLE_TAP_CTRL
+void ili_gesture_state_switch(void);
+#endif
 
 static inline void ipio_kfree(void **mem)
 {
