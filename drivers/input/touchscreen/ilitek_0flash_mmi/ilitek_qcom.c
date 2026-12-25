@@ -591,6 +591,9 @@ static void ilitek_plat_late_resume(struct early_suspend *h)
 static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 		unsigned int enable)
 {
+#ifdef ILI_DOUBLE_TAP_CTRL
+	ILI_DBG("double tap ctrl, do nothing\n");
+#else
 	ILI_INFO("Gesture set enable %d!", enable);
 	mutex_lock(&ilits->state_mutex);
 	if (enable == 1) {
@@ -601,6 +604,7 @@ static int ili_sensor_set_enable(struct sensors_classdev *sensors_cdev,
 		ILI_INFO("unknown enable symbol\n");
 	}
 	mutex_unlock(&ilits->state_mutex);
+#endif
 	return 0;
 }
 
@@ -628,6 +632,9 @@ static int ili_sensor_init(struct ilitek_ts_data *data)
 	if (data->report_gesture_key) {
 		__set_bit(EV_KEY, sensor_input_dev->evbit);
 		__set_bit(KEY_F1, sensor_input_dev->keybit);
+#ifdef ILI_DOUBLE_TAP_CTRL
+		__set_bit(BTN_TRIGGER_HAPPY6, sensor_input_dev->keybit);
+#endif
 	} else {
 		__set_bit(EV_ABS, sensor_input_dev->evbit);
 		input_set_abs_params(sensor_input_dev, ABS_DISTANCE,
@@ -676,6 +683,26 @@ int ili_sensor_remove(struct ilitek_ts_data *data)
 	data->wakeable = false;
 	data->should_enable_gesture = false;
 	return 0;
+}
+#endif
+
+#ifdef ILI_DOUBLE_TAP_CTRL
+void ili_gesture_state_switch(void)
+{
+	if (ilits->sys_gesture_type) {
+		//gesture enable
+		if (!ilits->should_enable_gesture) {
+			ilits->should_enable_gesture = true;
+			ILI_INFO("gesture switch to enable");
+		}
+	}
+	else {
+		//gesture disable
+		if (ilits->should_enable_gesture) {
+			ilits->should_enable_gesture = false;
+			ILI_INFO("gesture switch to disable");
+		}
+	}
 }
 #endif
 
@@ -781,6 +808,9 @@ static int ilitek_plat_gpio_register(void)
 	int ret = 0;
 	u32 flag;
 	struct device_node *dev_node = ilits->dev->of_node;
+#ifdef ILI_DOUBLE_TAP_CTRL
+	uint32_t value;
+#endif
 #if defined(CONFIG_DRM)
 #if defined(CONFIG_DRM_PANEL)
 	int err;
@@ -799,6 +829,15 @@ static int ilitek_plat_gpio_register(void)
         }
 #endif
 #endif
+#ifdef ILI_DOUBLE_TAP_CTRL
+	if (!of_property_read_u32(dev_node, "ilitek,supported_gesture_type", &value)) {
+		ilits->supported_gesture_type = (uint8_t)value;
+		ILI_INFO("supported_gesture_type=%d\n", ilits->supported_gesture_type);
+	}
+	else
+		ILI_INFO("warn: supported_gesture_type not set\n");
+#endif //ILI_DOUBLE_TAP_CTRL
+
 #ifdef ILI_SENSOR_EN
 	if (of_property_read_bool(dev_node, "ilitek,report_gesture_key")) {
 		ILI_INFO("ilitek,report_gesture_key set");

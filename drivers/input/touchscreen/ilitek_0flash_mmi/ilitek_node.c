@@ -108,6 +108,7 @@ struct record_state {
 
 static unsigned char g_user_buf[USER_STR_BUFF] = {0};
 #define ILI_SPI_NAME "ilitek"
+#define ILI_SPI_NAME_PRIMARY "primary"
 static struct class *touchscreen_class;
 static struct device *touchscreen_class_dev;
 
@@ -2471,10 +2472,111 @@ static ssize_t ic_ver_show(struct device *dev,
 }
 
 
+#ifdef ILI_DOUBLE_TAP_CTRL
+/*
+ * gesture value used to indicate which gesture mode type is supported
+ */
+static ssize_t gesture_show(struct device *dev,
+	struct device_attribute *attr, char *buf)
+{
+	ILI_INFO("supported_gesture_type=%d", ilits->supported_gesture_type);
+	return scnprintf(buf, PAGE_SIZE, "%02x\n", ilits->supported_gesture_type);
+}
+
+/*
+ * gesture value used to indicate which gesture mode type is supported.
+ * the gesture node will be stored when gesture mode updated from system
+ */
+static ssize_t gesture_store(struct device *dev,
+	struct device_attribute *attr, const char *buf, size_t count)
+{
+	int value;
+	int err = 0;
+
+	err = sscanf(buf, "%d", &value);
+	if (err < 0) {
+		ILI_INFO("Failed to convert value\n");
+		return -EINVAL;
+	}
+
+	err = count;
+
+	switch (value) {
+		case 0x30:
+			ILI_INFO("double tap disable\n");
+			ilits->ges_sym.double_tap = OFF;
+			ilits->sys_gesture_type &= 0xFB;
+			break;
+		case 0x31:
+			ILI_INFO("double tap enable\n");
+			ilits->ges_sym.double_tap = DOUBLE_TAP;
+			ilits->sys_gesture_type |= 0x04;
+			break;
+		default:
+			ILI_INFO("unsupport gesture mode type\n");
+			return err;
+	}
+
+	ili_gesture_state_switch();
+	ILI_INFO("sys_gesture_type=%d, should_enable_gesture=%d\n", ilits->sys_gesture_type, ilits->should_enable_gesture);
+
+	return err;
+}
+
+/*
+ * gesture type debug value used for nvt driver to check current gesture mode
+ */
+static ssize_t gesture_type_dbg_show(struct device *dev,
+	struct device_attribute *attr, char *buf)
+{
+	return scnprintf(buf, PAGE_SIZE, "%02x\n", ilits->sys_gesture_type);
+}
+
+static ssize_t gesture_type_dbg_store(struct device *dev,
+	struct device_attribute *attr, const char *buf, size_t count)
+{
+	int value;
+	int err = 0;
+
+	ILI_DBG("enter\n");
+	err = sscanf(buf, "%d", &value);
+	if (err < 0) {
+		ILI_INFO("Failed to convert value\n");
+		return -EINVAL;
+	}
+
+	err = count;
+	ILI_INFO("value=%d\n", value);
+
+	switch (value) {
+		case 4: //SYS_GESTURE_TYPE_DOUBLE_ONLY:
+			ilits->sys_gesture_type = value;
+			ilits->ges_sym.double_tap = DOUBLE_TAP;
+			ILI_INFO("sys_gesture_type: %d\n", ilits->sys_gesture_type);
+			break;
+		default:
+			//disable gesture
+			ilits->sys_gesture_type = 0;
+			ilits->ges_sym.double_tap = OFF;
+			ILI_INFO("unsupport gesture mode type\n");
+			break;
+	}
+
+	ili_gesture_state_switch();
+	ILI_INFO("sys_gesture_type=%d, should_enable_gesture=%d\n", ilits->sys_gesture_type, ilits->should_enable_gesture);
+
+	return err;
+}
+#endif //ILI_DOUBLE_TAP_CTRL
+
 static struct device_attribute touchscreen_attributes[] = {
 	__ATTR_RO(path),
 	__ATTR_RO(vendor),
 	__ATTR_RO(ic_ver),
+#ifdef ILI_DOUBLE_TAP_CTRL
+	__ATTR(gesture, S_IRUGO | S_IWUSR | S_IWGRP, gesture_show, gesture_store),
+	__ATTR(gesture_type_dbg, S_IRUGO | S_IWUSR | S_IWGRP, gesture_type_dbg_show, gesture_type_dbg_store),
+#endif
 	__ATTR_NULL
 };
 
@@ -2485,7 +2587,11 @@ int ilitek_sys_init(void)
 	dev_t devno;
 	struct device_attribute *attrs = touchscreen_attributes;
 
+#ifdef ILI_PRIMARY_NODE
+	ret = alloc_chrdev_region(&devno, 0, 1, ILI_SPI_NAME_PRIMARY);
+#else
 	ret = alloc_chrdev_region(&devno, 0, 1, ILI_SPI_NAME);
+#endif
 	if (ret) {
 		ILI_ERR ("can't allocate chrdev\n");
 		return ret;
@@ -2500,7 +2606,11 @@ int ilitek_sys_init(void)
 			return ret;
 		}
 
+#ifdef ILI_PRIMARY_NODE
+		touchscreen_class_dev = device_create(touchscreen_class, NULL, devno, NULL, ILI_SPI_NAME_PRIMARY);
+#else
 		touchscreen_class_dev = device_create(touchscreen_class, NULL, devno, NULL, ILI_SPI_NAME);
+#endif
 		pr_info(" touchscreen_class_dev = %p \n", touchscreen_class_dev);
 		if (IS_ERR(touchscreen_class_dev)) {
 			ret = PTR_ERR(touchscreen_class_dev);
